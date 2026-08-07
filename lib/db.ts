@@ -296,6 +296,56 @@ export function obtenerUltimoAnalisis(productoId: number): Analisis | null {
   return fila ?? null;
 }
 
+export type AnalisisHistorial = Analisis & {
+  nombre: string;
+};
+
+/** Ultimos analisis con el nombre del producto, para reabrirlos sin gastar API. */
+export function obtenerHistorialAnalisis(limite = 20): AnalisisHistorial[] {
+  return getDb()
+    .prepare(
+      `SELECT a.*, p.nombre
+       FROM analisis a
+       JOIN productos p ON p.id = a.producto_id
+       ORDER BY a.fecha DESC, a.id DESC
+       LIMIT ?`,
+    )
+    .all(limite) as AnalisisHistorial[];
+}
+
+export function obtenerAnalisisPorId(id: number): AnalisisHistorial | null {
+  const fila = getDb()
+    .prepare(
+      `SELECT a.*, p.nombre
+       FROM analisis a
+       JOIN productos p ON p.id = a.producto_id
+       WHERE a.id = ?`,
+    )
+    .get(id) as AnalisisHistorial | undefined;
+
+  return fila ?? null;
+}
+
+/** Ultimo analisis de un producto en un mercado concreto (por nombre). */
+export function buscarAnalisisGuardado(
+  nombre: string,
+  mercadoId: string,
+): AnalisisHistorial | null {
+  const fila = getDb()
+    .prepare(
+      `SELECT a.*, p.nombre
+       FROM analisis a
+       JOIN productos p ON p.id = a.producto_id
+       WHERE lower(p.nombre) = lower(?)
+         AND a.mercado = ?
+       ORDER BY a.fecha DESC, a.id DESC
+       LIMIT 1`,
+    )
+    .get(nombre, mercadoId) as AnalisisHistorial | undefined;
+
+  return fila ?? null;
+}
+
 /** True si el producto ya tiene senales guardadas de esa fuente. */
 export function tieneSenales(productoId: number, fuente: string): boolean {
   const db = getDb();

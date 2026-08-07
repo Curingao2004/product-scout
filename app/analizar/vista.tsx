@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import ResultadoAnalisis from "@/components/ResultadoAnalisis";
 import type { ValoresFiltros } from "@/lib/filtros";
 
 type Tienda = { nombre: string; url: string };
@@ -18,6 +18,7 @@ type Respuesta = {
   analisis: Analisis;
   mercado: { id: string; etiqueta: string };
   criterios_usados: number;
+  fecha?: string;
 };
 
 type Resultado = { respuesta: Respuesta } | { error: string };
@@ -39,7 +40,9 @@ async function pedirAnalisis(
     }
     return { respuesta: datos as Respuesta };
   } catch {
-    return { error: "No se pudo contactar al servidor. Esta corriendo npm run dev?" };
+    return {
+      error: "No se pudo contactar al servidor. Esta corriendo npm run dev?",
+    };
   }
 }
 
@@ -55,8 +58,9 @@ export default function VistaAnalisis({
   const [segundos, setSegundos] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
-  // Cada analisis cuesta dinero: si el efecto se remonta, se reusa el pedido en curso.
-  const pedido = useRef<{ clave: string; promesa: Promise<Resultado> } | null>(null);
+  const pedido = useRef<{ clave: string; promesa: Promise<Resultado> } | null>(
+    null,
+  );
   const clave = JSON.stringify([consulta, filtros]);
 
   useEffect(() => {
@@ -97,111 +101,33 @@ export default function VistaAnalisis({
           </svg>
         </div>
         <p className="titulo-carga">Buscando &ldquo;{consulta}&rdquo;</p>
-        <p
-          className="mensaje-carga"
-          role="status"
-          key={mensajeDeEspera(segundos)}
-        >
+        <p className="mensaje-carga" role="status" key={mensajeDeEspera(segundos)}>
           {mensajeDeEspera(segundos)}
         </p>
-        <p className="vacio">Suele tardar entre 30 y 60 segundos.</p>
+        <p className="vacio">
+          Mercado: {mercado}. Suele tardar entre 30 y 60 segundos.
+        </p>
       </section>
     );
   }
 
+  if (error) return <div className="aviso-caja aviso-error">{error}</div>;
+  if (!respuesta) return null;
+
   return (
-    <>
-      {error ? (
-        <div className="aviso-caja">{error}</div>
-      ) : (
-        respuesta && (
-          <article className="resultado">
-            <header className="resultado-cabecera">
-              <div>
-                <p className="etiqueta-mercado">
-                  {respuesta.mercado.etiqueta}
-                </p>
-                <h2 className="titulo-analisis">{respuesta.producto.nombre}</h2>
-                <span className="vacio">
-                  evaluado con{" "}
-                  <span className="num">{respuesta.criterios_usados}</span>{" "}
-                  criterios de tu rubrica
-                </span>
-              </div>
-            </header>
-
-            <p className="resumen-texto">{respuesta.analisis.resumen}</p>
-
-            <div className="columnas">
-              <Lista
-                titulo="Fortalezas"
-                clase="positivo"
-                items={respuesta.analisis.fortalezas}
-              />
-              <Lista
-                titulo="Debilidades"
-                clase="negativo"
-                items={respuesta.analisis.debilidades}
-              />
-            </div>
-
-            <h3 className="subtitulo">Tiendas que lo estan vendiendo</h3>
-            {respuesta.analisis.tiendas.length === 0 ? (
-              <p className="vacio">
-                No se encontraron tiendas concretas en la busqueda.
-              </p>
-            ) : (
-              <ul className="tiendas">
-                {respuesta.analisis.tiendas.map((tienda) => (
-                  <li key={tienda.url}>
-                    <a
-                      href={tienda.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {tienda.nombre}
-                      <span className="dominio num">{dominio(tienda.url)}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <Link
-              href={`/productos/${respuesta.producto.id}`}
-              className="enlace"
-            >
-              Ver las senales de este producto →
-            </Link>
-          </article>
-        )
-      )}
-    </>
-  );
-}
-
-function Lista({
-  titulo,
-  clase,
-  items,
-}: {
-  titulo: string;
-  clase: string;
-  items: string[];
-}) {
-  return (
-    <div>
-      <h3 className="subtitulo">{titulo}</h3>
-      {items.length === 0 ? (
-        <p className="vacio">Sin datos.</p>
-      ) : (
-        <ul className={`puntos ${clase}`}>
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ResultadoAnalisis
+      datos={{
+        producto: respuesta.producto,
+        resumen: respuesta.analisis.resumen,
+        fortalezas: respuesta.analisis.fortalezas,
+        debilidades: respuesta.analisis.debilidades,
+        tiendas: respuesta.analisis.tiendas,
+        mercadoEtiqueta: respuesta.mercado.etiqueta,
+        criteriosUsados: respuesta.criterios_usados,
+        fecha: respuesta.fecha,
+        desdeCache: false,
+      }}
+    />
   );
 }
 
@@ -212,19 +138,10 @@ const MENSAJES_CARGA = [
   "Casi listo...",
 ] as const;
 
-/** Rota el mensaje cada ~8s; el key del JSX fuerza el fade al cambiar. */
 function mensajeDeEspera(segundos: number): string {
   const indice = Math.min(
     MENSAJES_CARGA.length - 1,
     Math.floor(segundos / 8),
   );
   return MENSAJES_CARGA[indice];
-}
-
-function dominio(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
 }

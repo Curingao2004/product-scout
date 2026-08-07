@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import GraficoInteres from "@/components/GraficoInteres";
+import SemaforoConfianza, {
+  calcularConfianza,
+} from "@/components/SemaforoConfianza";
 import SignalDial from "@/components/SignalDial";
 import { getDb, type Producto, type Puntaje, type Senal } from "@/lib/db";
 import type { DesgloseGuardado } from "@/lib/scoring";
@@ -40,6 +43,13 @@ export default async function ProductoPage({
   const desglose = leerDesglose(puntaje?.desglose_json ?? null);
   const serie = leerSerie(senales);
   const fuentes = [...new Set(senales.map((senal) => senal.fuente))];
+  const confianza = calcularConfianza({
+    tieneTrends: fuentes.includes("google_trends"),
+    tieneMeta: fuentes.includes("meta_ads"),
+    volumenBajo: tieneVolumenBajo(senales),
+    tienePuntaje: Boolean(puntaje),
+    cobertura: desglose?.cobertura ?? null,
+  });
 
   return (
     <main className="contenedor">
@@ -67,6 +77,8 @@ export default async function ProductoPage({
           <span className="vacio">sin puntaje</span>
         )}
       </header>
+
+      <SemaforoConfianza confianza={confianza} />
 
       {!puntaje && (
         <div className="aviso-caja">
@@ -155,4 +167,11 @@ function leerSerie(senales: Senal[]): { fecha: string; valor: number }[] {
   } catch {
     return [];
   }
+}
+
+function tieneVolumenBajo(senales: Senal[]): boolean {
+  return (
+    senales.find((senal) => senal.tipo_dato === "volumen_bajo")?.valor_texto ===
+    "si"
+  );
 }
