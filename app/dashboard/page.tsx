@@ -1,13 +1,20 @@
 import Link from "next/link";
-import { obtenerFilasDashboard, type FilaDashboard } from "@/lib/db";
+import CountUp from "@/components/CountUp";
+import SignalDial from "@/components/SignalDial";
+import {
+  obtenerFilasDashboard,
+  obtenerHistorialPuntajes,
+  type FilaDashboard,
+} from "@/lib/db";
 import type { DesgloseGuardado } from "@/lib/scoring";
-import DialSenal from "../dial-senal";
+import GraficoPuntajes from "../grafico-puntajes";
 import TablaProductos from "../tabla-productos";
 
 export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
   const filas = obtenerFilasDashboard();
+  const historial = obtenerHistorialPuntajes(null);
   const conPuntaje = filas.filter((fila) => fila.puntaje !== null);
   const cobertura = leerCobertura(conPuntaje[0]?.desglose_json ?? null);
 
@@ -18,7 +25,8 @@ export default function DashboardPage() {
         conPuntaje.length;
 
   const mejor = conPuntaje.reduce<FilaDashboard | null>(
-    (top, fila) => (top === null || (fila.puntaje ?? 0) > (top.puntaje ?? 0) ? fila : top),
+    (top, fila) =>
+      top === null || (fila.puntaje ?? 0) > (top.puntaje ?? 0) ? fila : top,
     null,
   );
 
@@ -38,34 +46,45 @@ export default function DashboardPage() {
       <section className="resumen">
         <div className="tarjeta">
           <div className="etiqueta">Productos analizados</div>
-          <div className="valor">{filas.length}</div>
+          <div className="valor">
+            <CountUp valor={filas.length} />
+          </div>
           <div className="tarjeta-nota">
-            {conPuntaje.length} con puntaje calculado
+            <CountUp valor={conPuntaje.length} /> con puntaje calculado
           </div>
         </div>
 
         <div className="tarjeta">
           <div className="etiqueta">Puntaje promedio</div>
           <div className="tarjeta-cuerpo">
-            <DialSenal valor={promedio === null ? null : Math.round(promedio * 10) / 10} />
+            {promedio === null ? (
+              <span className="vacio">—</span>
+            ) : (
+              <SignalDial value={Math.round(promedio * 10) / 10} size={56} />
+            )}
             <div className="tarjeta-nota">
-              {cobertura === null
-                ? "sin datos suficientes"
-                : `sobre el ${cobertura}% de la rubrica`}
+              {cobertura === null ? (
+                "sin datos suficientes"
+              ) : (
+                <>
+                  sobre el <span className="num">{cobertura}%</span> de la
+                  rubrica
+                </>
+              )}
             </div>
           </div>
         </div>
 
         <div className="tarjeta">
           <div className="etiqueta">Mejor producto</div>
-          {mejor === null ? (
+          {mejor === null || mejor.puntaje === null ? (
             <div className="tarjeta-cuerpo">
-              <DialSenal valor={null} />
+              <span className="vacio">—</span>
               <div className="tarjeta-nota">todavia sin puntajes</div>
             </div>
           ) : (
             <div className="tarjeta-cuerpo">
-              <DialSenal valor={mejor.puntaje} />
+              <SignalDial value={mejor.puntaje} size={56} />
               <Link href={`/productos/${mejor.id}`} className="tarjeta-titulo">
                 {mejor.nombre}
               </Link>
@@ -79,7 +98,8 @@ export default function DashboardPage() {
             <FlechaTendencia subiendo={subiendo} bajando={bajando} />
             <div>
               <div className="tarjeta-titulo">
-                {subiendo} subiendo · {bajando} bajando
+                <CountUp valor={subiendo} /> subiendo ·{" "}
+                <CountUp valor={bajando} /> bajando
               </div>
               <div className="tarjeta-nota">segun la ultima recoleccion</div>
             </div>
@@ -97,11 +117,14 @@ export default function DashboardPage() {
 
       {cobertura !== null && cobertura < 100 && (
         <div className="aviso-caja">
-          El puntaje automatico cubre el {cobertura}% del peso de tu rubrica. El
+          El puntaje automatico cubre el{" "}
+          <span className="num">{cobertura}%</span> del peso de tu rubrica. El
           resto de los criterios (margen, calidad, proveedores) no se puede
           medir con estas fuentes y hay que revisarlo a mano.
         </div>
       )}
+
+      <GraficoPuntajes historial={historial} />
 
       <TablaProductos filas={filas} />
     </main>

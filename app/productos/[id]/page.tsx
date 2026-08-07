@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import GraficoInteres from "@/components/GraficoInteres";
+import SignalDial from "@/components/SignalDial";
 import { getDb, type Producto, type Puntaje, type Senal } from "@/lib/db";
 import type { DesgloseGuardado } from "@/lib/scoring";
 
@@ -45,15 +47,25 @@ export default async function ProductoPage({
         ← Volver al listado
       </Link>
 
-      <header className="encabezado" style={{ marginTop: 12 }}>
-        <h1>{producto.nombre}</h1>
-        <p>
-          {producto.categoria ?? "sin categoria"}
-          {puntaje
-            ? ` · puntaje ${puntaje.puntaje} de 100`
-            : " · todavia sin puntaje"}
-          {desglose ? ` · rubrica evaluada ${desglose.cobertura}%` : ""}
-        </p>
+      <header className="encabezado encabezado-producto" style={{ marginTop: 12 }}>
+        <div>
+          <h1>{producto.nombre}</h1>
+          <p>
+            {producto.categoria ?? "sin categoria"}
+            {desglose ? (
+              <>
+                {" "}
+                · rubrica evaluada{" "}
+                <span className="num">{desglose.cobertura}%</span>
+              </>
+            ) : null}
+          </p>
+        </div>
+        {puntaje ? (
+          <SignalDial value={puntaje.puntaje} size={88} />
+        ) : (
+          <span className="vacio">sin puntaje</span>
+        )}
       </header>
 
       {!puntaje && (
@@ -67,28 +79,29 @@ export default async function ProductoPage({
         <section className="seccion">
           <h2>Como se compone el puntaje</h2>
           {desglose.items.map((item) => (
-            <article key={item.criterio} className="criterio">
-              <div className="criterio-titulo">
-                <strong>{item.criterio}</strong>
-                <span className="criterio-valor">
-                  {item.valor} / 100 · peso {item.peso}
-                </span>
+            <article key={item.criterio} className="criterio criterio-fila">
+              <SignalDial value={item.valor} size={48} />
+              <div className="criterio-cuerpo">
+                <div className="criterio-titulo">
+                  <strong>{item.criterio}</strong>
+                  <span className="criterio-valor num">
+                    {item.valor} / 100 · peso {item.peso}
+                  </span>
+                </div>
+                <p className="nota">{item.nota}</p>
               </div>
-              <div className="barra-ancha">
-                <span style={{ width: `${item.valor}%` }} />
-              </div>
-              <p className="nota">{item.nota}</p>
             </article>
           ))}
         </section>
       )}
 
       {serie.length > 1 && (
-        <section className="seccion">
-          <h2>Interes de busqueda (12 meses)</h2>
-          <div className="grafico">
-            <Sparkline puntos={serie} />
-          </div>
+        <section className="seccion panel">
+          <h2 className="panel-titulo">Interes de busqueda (12 meses)</h2>
+          <p className="vacio panel-nota">
+            Serie semanal de Google Trends. Curva suavizada, no picos crudos.
+          </p>
+          <GraficoInteres puntos={serie} />
         </section>
       )}
 
@@ -119,35 +132,6 @@ export default async function ProductoPage({
         </div>
       )}
     </main>
-  );
-}
-
-function Sparkline({ puntos }: { puntos: { fecha: string; valor: number }[] }) {
-  const ancho = 600;
-  const alto = 90;
-  const maximo = Math.max(...puntos.map((punto) => punto.valor), 1);
-
-  const coordenadas = puntos.map((punto, indice) => {
-    const x = (indice / (puntos.length - 1)) * ancho;
-    const y = alto - (punto.valor / maximo) * (alto - 8) - 4;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
-  return (
-    <svg viewBox={`0 0 ${ancho} ${alto}`} preserveAspectRatio="none">
-      <polyline
-        points={`0,${alto} ${coordenadas.join(" ")} ${ancho},${alto}`}
-        fill="var(--gris-suave)"
-        stroke="none"
-      />
-      <polyline
-        points={coordenadas.join(" ")}
-        fill="none"
-        stroke="var(--acento)"
-        strokeWidth="2"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
   );
 }
 

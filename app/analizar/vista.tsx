@@ -97,8 +97,12 @@ export default function VistaAnalisis({
           </svg>
         </div>
         <p className="titulo-carga">Buscando &ldquo;{consulta}&rdquo;</p>
-        <p className="mensaje-carga" role="status">
-          {mensajeDeEspera(segundos, mercado)}
+        <p
+          className="mensaje-carga"
+          role="status"
+          key={mensajeDeEspera(segundos)}
+        >
+          {mensajeDeEspera(segundos)}
         </p>
         <p className="vacio">Suele tardar entre 30 y 60 segundos.</p>
       </section>
@@ -113,11 +117,17 @@ export default function VistaAnalisis({
         respuesta && (
           <article className="resultado">
             <header className="resultado-cabecera">
-              <h2 className="titulo-analisis">{respuesta.producto.nombre}</h2>
-              <span className="vacio">
-                {respuesta.mercado.etiqueta} · evaluado con{" "}
-                {respuesta.criterios_usados} criterios de tu rubrica
-              </span>
+              <div>
+                <p className="etiqueta-mercado">
+                  {respuesta.mercado.etiqueta}
+                </p>
+                <h2 className="titulo-analisis">{respuesta.producto.nombre}</h2>
+                <span className="vacio">
+                  evaluado con{" "}
+                  <span className="num">{respuesta.criterios_usados}</span>{" "}
+                  criterios de tu rubrica
+                </span>
+              </div>
             </header>
 
             <p className="resumen-texto">{respuesta.analisis.resumen}</p>
@@ -144,17 +154,24 @@ export default function VistaAnalisis({
               <ul className="tiendas">
                 {respuesta.analisis.tiendas.map((tienda) => (
                   <li key={tienda.url}>
-                    <a href={tienda.url} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={tienda.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {tienda.nombre}
-                      <span className="dominio">{dominio(tienda.url)}</span>
+                      <span className="dominio num">{dominio(tienda.url)}</span>
                     </a>
                   </li>
                 ))}
               </ul>
             )}
 
-            <Link href={`/productos/${respuesta.producto.id}`} className="enlace">
-              Ver las senales de este producto
+            <Link
+              href={`/productos/${respuesta.producto.id}`}
+              className="enlace"
+            >
+              Ver las senales de este producto →
             </Link>
           </article>
         )
@@ -188,11 +205,20 @@ function Lista({
   );
 }
 
-function mensajeDeEspera(segundos: number, mercado: string): string {
-  if (segundos < 10) return `Buscando el producto en tiendas de ${mercado}`;
-  if (segundos < 25) return "Comparando precios y productos similares";
-  if (segundos < 45) return "Revisando la competencia y las senales de saturacion";
-  return "Armando el informe, ya falta poco";
+const MENSAJES_CARGA = [
+  "Buscando tiendas...",
+  "Evaluando contra tu rubrica...",
+  "Comparando precios y competencia...",
+  "Casi listo...",
+] as const;
+
+/** Rota el mensaje cada ~8s; el key del JSX fuerza el fade al cambiar. */
+function mensajeDeEspera(segundos: number): string {
+  const indice = Math.min(
+    MENSAJES_CARGA.length - 1,
+    Math.floor(segundos / 8),
+  );
+  return MENSAJES_CARGA[indice];
 }
 
 function dominio(url: string): string {

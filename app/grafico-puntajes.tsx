@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,6 +26,7 @@ export default function GraficoPuntajes({
   historial: PuntoHistorial[];
 }) {
   const [rango, setRango] = useState<RangoId>("30");
+  const gradienteId = useId().replace(/:/g, "");
 
   const puntos = useMemo(() => {
     const dias = RANGOS.find((opcion) => opcion.id === rango)?.dias ?? null;
@@ -69,41 +70,73 @@ export default function GraficoPuntajes({
         </p>
       ) : (
         <>
-          <div className="grafico">
+          <div className="grafico-area">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <AreaChart
                 data={puntos}
                 margin={{ top: 8, right: 8, bottom: 0, left: -18 }}
               >
-                <CartesianGrid stroke="var(--borde)" strokeDasharray="3 3" vertical={false} />
+                <defs>
+                  <linearGradient id={gradienteId} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--signal-strong)"
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--signal-strong)"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  stroke="var(--border)"
+                  strokeDasharray="3 3"
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="fecha"
                   tickFormatter={formatearFecha}
-                  tick={{ fontSize: 12, fill: "var(--texto-suave)" }}
-                  stroke="var(--borde)"
+                  tick={{
+                    fontSize: 12,
+                    fill: "var(--ink-muted)",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                  stroke="var(--border)"
+                  tickLine={false}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 12, fill: "var(--texto-suave)" }}
-                  stroke="var(--borde)"
+                  tick={{
+                    fontSize: 12,
+                    fill: "var(--ink-muted)",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                  stroke="var(--border)"
+                  tickLine={false}
                 />
-                <Tooltip content={<Etiqueta />} />
-                <Line
+                <Tooltip
+                  content={<EtiquetaPuntaje />}
+                  cursor={{ stroke: "var(--signal-neutral)", strokeWidth: 1 }}
+                />
+                <Area
                   type="monotone"
                   dataKey="promedio"
                   stroke="var(--signal-strong)"
                   strokeWidth={2}
+                  fill={`url(#${gradienteId})`}
+                  animationDuration={800}
                   dot={{ r: 3, fill: "var(--signal-strong)", strokeWidth: 0 }}
                   activeDot={{ r: 5 }}
-                  isAnimationActive={false}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
 
           {puntos.length === 1 && (
             <p className="vacio panel-nota">
-              Hay un solo dia medido, por eso se ve un punto suelto. La linea
+              Hay un solo dia medido, por eso se ve un punto suelto. La curva
               aparece cuando recalcules los puntajes en otro dia.
             </p>
           )}
@@ -113,7 +146,7 @@ export default function GraficoPuntajes({
   );
 }
 
-function Etiqueta({
+function EtiquetaPuntaje({
   active,
   payload,
 }: {
@@ -125,9 +158,11 @@ function Etiqueta({
 
   return (
     <div className="tooltip-grafico">
-      <strong>{punto.promedio}</strong> de promedio
+      <strong className="num">{punto.promedio}</strong>
+      <span> de promedio</span>
       <div className="vacio">
-        {formatearFecha(punto.fecha)} · {punto.productos} productos
+        <span className="num">{formatearFecha(punto.fecha)}</span> ·{" "}
+        <span className="num">{punto.productos}</span> productos
       </div>
     </div>
   );

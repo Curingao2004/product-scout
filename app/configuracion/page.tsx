@@ -31,6 +31,7 @@ export default function ConfiguracionPage() {
     configurada: Boolean(process.env[variable.nombre]?.trim()),
   }));
 
+  const conectadas = estados.filter((estado) => estado.configurada).length;
   const faltantes = estados.filter((estado) => !estado.configurada);
 
   return (
@@ -42,6 +43,20 @@ export default function ConfiguracionPage() {
           no; el valor no se lee ni se muestra nunca.
         </p>
       </header>
+
+      <section className="resumen">
+        <div className="tarjeta">
+          <div className="etiqueta">Senales conectadas</div>
+          <div className="valor num">
+            {conectadas}/{estados.length}
+          </div>
+          <div className="tarjeta-nota">
+            {faltantes.length === 0
+              ? "todas las integraciones listas"
+              : `${faltantes.length} pendientes`}
+          </div>
+        </div>
+      </section>
 
       {faltantes.length > 0 && (
         <div className="aviso-caja">
@@ -55,8 +70,15 @@ export default function ConfiguracionPage() {
 
       <ul className="claves">
         {estados.map((estado) => (
-          <li key={estado.nombre} className="clave">
+          <li
+            key={estado.nombre}
+            className={`clave card-hover ${estado.configurada ? "clave-ok" : "clave-falta"}`}
+          >
             <div className="clave-cabecera">
+              <span
+                className={`senal-luz ${estado.configurada ? "on" : "off"}`}
+                aria-hidden="true"
+              />
               <code className="clave-nombre">{estado.nombre}</code>
               <span
                 className={`insignia ${estado.configurada ? "subiendo" : "bajando"}`}
