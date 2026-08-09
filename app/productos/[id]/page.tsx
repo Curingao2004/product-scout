@@ -58,18 +58,34 @@ export default async function ProductoPage({
       </Link>
 
       <header className="encabezado encabezado-producto" style={{ marginTop: 12 }}>
-        <div>
-          <h1>{producto.nombre}</h1>
-          <p>
-            {producto.categoria ?? "sin categoria"}
-            {desglose ? (
-              <>
-                {" "}
-                · rubrica evaluada{" "}
-                <span className="num">{desglose.cobertura}%</span>
-              </>
-            ) : null}
-          </p>
+        <div className="producto-cabecera-izq">
+          {/*
+            Placeholder de imagen del producto. Todavia no conectamos ninguna
+            fuente (Google Shopping, AliExpress, etc.) a proposito -- queda el
+            slot visual armado para cuando se defina de donde sacarla.
+            TODO: reemplazar por <img src={producto.imagen_url} ... /> una vez
+            que exista una columna/fuente de imagen para el producto.
+          */}
+          <div className="producto-imagen" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="producto-imagen-icono">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="9.5" r="1.5" />
+              <path d="M21 15l-5-5-9 9" />
+            </svg>
+          </div>
+          <div>
+            <h1>{producto.nombre}</h1>
+            <p>
+              {producto.categoria ?? "sin categoria"}
+              {desglose ? (
+                <>
+                  {" "}
+                  · rubrica evaluada{" "}
+                  <span className="num">{desglose.cobertura}%</span>
+                </>
+              ) : null}
+            </p>
+          </div>
         </div>
         {puntaje ? (
           <SignalDial value={puntaje.puntaje} size={88} />

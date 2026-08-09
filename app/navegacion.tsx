@@ -10,7 +10,7 @@ type ItemNav = {
   icono: ReactNode;
 };
 
-const ITEMS: ItemNav[] = [
+const ITEMS_PRINCIPALES: ItemNav[] = [
   {
     href: "/dashboard",
     etiqueta: "Dashboard",
@@ -47,6 +47,14 @@ const ITEMS: ItemNav[] = [
       </>
     ),
   },
+];
+
+/**
+ * Separada del resto a proposito: en el SaaS a futuro el usuario final no
+ * va a tener acceso a Configuracion (es panel de claves de API), asi que
+ * hoy ya queda visualmente aparte del resto de la navegacion.
+ */
+const ITEMS_SECUNDARIOS: ItemNav[] = [
   {
     href: "/configuracion",
     etiqueta: "Configuracion",
@@ -70,25 +78,35 @@ export default function Navegacion() {
       </Link>
 
       <ul className="nav-lista">
-        {ITEMS.map((item) => {
-          const activo = ruta === item.href || ruta.startsWith(`${item.href}/`);
+        {ITEMS_PRINCIPALES.map((item) => (
+          <ItemDeNav key={item.href} item={item} ruta={ruta} />
+        ))}
+      </ul>
 
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className={`nav-item ${activo ? "activo" : ""}`}
-                aria-current={activo ? "page" : undefined}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icono">
-                  {item.icono}
-                </svg>
-                <span className="nav-texto">{item.etiqueta}</span>
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="nav-lista nav-lista-secundaria">
+        {ITEMS_SECUNDARIOS.map((item) => (
+          <ItemDeNav key={item.href} item={item} ruta={ruta} />
+        ))}
       </ul>
     </nav>
+  );
+}
+
+function ItemDeNav({ item, ruta }: { item: ItemNav; ruta: string }) {
+  const activo = ruta === item.href || ruta.startsWith(`${item.href}/`);
+
+  return (
+    <li>
+      <Link
+        href={item.href}
+        className={`nav-item ${activo ? "activo" : ""}`}
+        aria-current={activo ? "page" : undefined}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icono">
+          {item.icono}
+        </svg>
+        <span className="nav-texto">{item.etiqueta}</span>
+      </Link>
+    </li>
   );
 }
