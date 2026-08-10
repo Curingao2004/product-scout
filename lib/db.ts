@@ -149,6 +149,7 @@ export type FilaDashboard = {
   id: number;
   nombre: string;
   categoria: string | null;
+  activo: number;
   puntaje: number | null;
   desglose_json: string | null;
   fecha_calculo: string | null;
@@ -159,7 +160,10 @@ export type FilaDashboard = {
   dias_corriendo_max: number | null;
 };
 
-/** Una fila por producto con su ultimo puntaje y sus senales principales. */
+/**
+ * Una fila por producto con su ultimo puntaje y senales principales.
+ * Incluye activos y descartados (activo=0) para la bandeja de decisiones.
+ */
 export function obtenerFilasDashboard(): FilaDashboard[] {
   const db = getDb();
 
@@ -169,6 +173,7 @@ export function obtenerFilasDashboard(): FilaDashboard[] {
          p.id,
          p.nombre,
          p.categoria,
+         p.activo,
          pt.puntaje,
          pt.desglose_json,
          pt.fecha_calculo,
@@ -186,11 +191,19 @@ export function obtenerFilasDashboard(): FilaDashboard[] {
            ORDER BY fecha_calculo DESC, id DESC
            LIMIT 1
          )
-       WHERE p.activo = 1
        GROUP BY p.id
-       ORDER BY pt.puntaje DESC NULLS LAST, p.nombre`,
+       ORDER BY p.activo DESC, pt.puntaje DESC NULLS LAST, p.nombre`,
     )
     .all() as FilaDashboard[];
+}
+
+/** Marca un producto como activo (1) o descartado (0). */
+export function marcarProductoActivo(id: number, activo: boolean): boolean {
+  const resultado = getDb()
+    .prepare("UPDATE productos SET activo = ? WHERE id = ?")
+    .run(activo ? 1 : 0, id);
+
+  return resultado.changes > 0;
 }
 
 /**

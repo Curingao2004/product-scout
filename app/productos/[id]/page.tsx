@@ -96,11 +96,64 @@ export default async function ProductoPage({
 
       <SemaforoConfianza confianza={confianza} />
 
-      {!puntaje && (
-        <div className="aviso-caja">
-          Este producto todavia no tiene puntaje. Corre <code>npm run score</code>{" "}
-          despues de recolectar senales.
-        </div>
+      {(!puntaje || senales.length === 0 || !fuentes.includes("meta_ads")) && (
+        <section className="pasos-senales pasos-compacto panel">
+          <h2 className="panel-titulo">Que falta en esta ficha</h2>
+          <ol className="pasos-lista">
+            <li
+              className={`paso-item ${fuentes.includes("google_trends") ? "hecho" : "siguiente"}`}
+            >
+              <span className="paso-numero num" aria-hidden="true">
+                {fuentes.includes("google_trends") ? "✓" : "1"}
+              </span>
+              <div className="paso-cuerpo">
+                <strong>Google Trends</strong>
+                <p className="vacio">
+                  {fuentes.includes("google_trends")
+                    ? "Demanda cargada."
+                    : "Corre npm run trends para este producto."}
+                </p>
+                {!fuentes.includes("google_trends") && (
+                  <code className="paso-comando">npm run trends</code>
+                )}
+              </div>
+            </li>
+            <li
+              className={`paso-item ${fuentes.includes("meta_ads") ? "hecho" : ""}`}
+            >
+              <span className="paso-numero num" aria-hidden="true">
+                {fuentes.includes("meta_ads") ? "✓" : "2"}
+              </span>
+              <div className="paso-cuerpo">
+                <strong>Meta Ads</strong>
+                <p className="vacio">
+                  {fuentes.includes("meta_ads")
+                    ? "Competencia cargada."
+                    : "Opcional pero mejora la cobertura del puntaje."}
+                </p>
+                {!fuentes.includes("meta_ads") && (
+                  <code className="paso-comando">npm run ads</code>
+                )}
+              </div>
+            </li>
+            <li className={`paso-item ${puntaje ? "hecho" : ""}`}>
+              <span className="paso-numero num" aria-hidden="true">
+                {puntaje ? "✓" : "3"}
+              </span>
+              <div className="paso-cuerpo">
+                <strong>Puntaje</strong>
+                <p className="vacio">
+                  {puntaje
+                    ? "Calculado."
+                    : "Con senales listas, recalcula desde el dashboard o corre score."}
+                </p>
+                {!puntaje && (
+                  <code className="paso-comando">npm run score</code>
+                )}
+              </div>
+            </li>
+          </ol>
+        </section>
       )}
 
       {desglose && (
@@ -154,11 +207,6 @@ export default async function ProductoPage({
         </section>
       ))}
 
-      {senales.length === 0 && (
-        <div className="aviso-caja">
-          No hay senales recolectadas para este producto todavia.
-        </div>
-      )}
     </main>
   );
 }
