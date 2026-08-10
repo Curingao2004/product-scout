@@ -14,9 +14,7 @@ export default function HistorialAnalisis({
       <div className="panel-cabecera">
         <div>
           <h2 className="panel-titulo">Historial</h2>
-          <p className="vacio panel-nota">
-            Analisis ya guardados. Abrirlos no gasta API.
-          </p>
+          <p className="vacio panel-nota">Analisis ya guardados.</p>
         </div>
       </div>
 
