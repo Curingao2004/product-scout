@@ -3,6 +3,7 @@ import type { DesgloseGuardado } from "./scoring";
 
 export type BandejaId =
   | "todos"
+  | "favoritos"
   | "top"
   | "subiendo"
   | "revisar"
@@ -17,6 +18,11 @@ export const BANDEJAS: {
     id: "todos",
     etiqueta: "Todos",
     nota: "Lista completa de productos, activos y descartados.",
+  },
+  {
+    id: "favoritos",
+    etiqueta: "Favoritos",
+    nota: "Productos que pineaste para seguimiento rapido.",
   },
   {
     id: "top",
@@ -50,7 +56,7 @@ export function filtrarBandeja(
   return filas.filter((fila) => perteneceABandeja(fila, bandeja));
 }
 
-/** Arranca en Todos si hay productos; si no, igualmente Todos. */
+/** Arranca en Todos. */
 export function elegirBandejaInicial(_filas: FilaDashboard[]): BandejaId {
   return "todos";
 }
@@ -60,6 +66,7 @@ export function contarBandejas(
 ): Record<BandejaId, number> {
   return {
     todos: filtrarBandeja(filas, "todos").length,
+    favoritos: filtrarBandeja(filas, "favoritos").length,
     top: filtrarBandeja(filas, "top").length,
     subiendo: filtrarBandeja(filas, "subiendo").length,
     revisar: filtrarBandeja(filas, "revisar").length,
@@ -72,10 +79,13 @@ export function perteneceABandeja(
   bandeja: BandejaId,
 ): boolean {
   const activo = fila.activo !== 0;
+  const favorito = fila.favorito !== 0;
 
   switch (bandeja) {
     case "todos":
       return true;
+    case "favoritos":
+      return favorito;
     case "descartados":
       return !activo;
     case "top":

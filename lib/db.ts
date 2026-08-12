@@ -10,6 +10,7 @@ export type Producto = {
   nombre: string;
   categoria: string | null;
   activo: number;
+  favorito: number;
   fecha_agregado: string;
 };
 
@@ -77,6 +78,7 @@ export function getDb(): Database.Database {
 function agregarColumnasFaltantes(db: Database.Database) {
   const columnasNuevas: [tabla: string, columna: string, tipo: string][] = [
     ["analisis", "mercado", "TEXT"],
+    ["productos", "favorito", "INTEGER DEFAULT 0"],
   ];
 
   for (const [tabla, columna, tipo] of columnasNuevas) {
@@ -150,6 +152,7 @@ export type FilaDashboard = {
   nombre: string;
   categoria: string | null;
   activo: number;
+  favorito: number;
   puntaje: number | null;
   desglose_json: string | null;
   fecha_calculo: string | null;
@@ -174,6 +177,7 @@ export function obtenerFilasDashboard(): FilaDashboard[] {
          p.nombre,
          p.categoria,
          p.activo,
+         COALESCE(p.favorito, 0) AS favorito,
          pt.puntaje,
          pt.desglose_json,
          pt.fecha_calculo,
@@ -192,7 +196,7 @@ export function obtenerFilasDashboard(): FilaDashboard[] {
            LIMIT 1
          )
        GROUP BY p.id
-       ORDER BY p.activo DESC, pt.puntaje DESC NULLS LAST, p.nombre`,
+       ORDER BY p.favorito DESC, p.activo DESC, pt.puntaje DESC NULLS LAST, p.nombre`,
     )
     .all() as FilaDashboard[];
 }
@@ -202,6 +206,18 @@ export function marcarProductoActivo(id: number, activo: boolean): boolean {
   const resultado = getDb()
     .prepare("UPDATE productos SET activo = ? WHERE id = ?")
     .run(activo ? 1 : 0, id);
+
+  return resultado.changes > 0;
+}
+
+/** Marca un producto como favorito (1) o lo saca (0). */
+export function marcarProductoFavorito(
+  id: number,
+  favorito: boolean,
+): boolean {
+  const resultado = getDb()
+    .prepare("UPDATE productos SET favorito = ? WHERE id = ?")
+    .run(favorito ? 1 : 0, id);
 
   return resultado.changes > 0;
 }

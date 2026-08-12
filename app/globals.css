@@ -476,6 +476,36 @@ a.tarjeta-titulo:hover {
   gap: 8px;
 }
 
+.boton-favorito {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.45;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.boton-favorito:hover:not(:disabled) {
+  opacity: 1;
+  color: var(--signal-strong);
+  transform: scale(1.08);
+}
+
+.boton-favorito.activo {
+  opacity: 1;
+  color: var(--signal-strong);
+}
+
+.boton-favorito:disabled {
+  cursor: wait;
+}
+
 .frescura {
   width: 8px;
   height: 8px;
