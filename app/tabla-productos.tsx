@@ -39,6 +39,7 @@ const COLUMNAS: { clave: Columna; etiqueta: string; numerica: boolean }[] = [
 ];
 
 const VACIO_BANDEJA: Record<BandejaId, string> = {
+  todos: "No hay productos en la base todavia.",
   top: "Todavia no hay top oportunidades (puntaje ≥ 65, sin volumen bajo ni baja).",
   subiendo: "Ningun producto activo esta subiendo en Trends.",
   revisar: "Nada pendiente de revision. Buena senal.",

@@ -1,13 +1,23 @@
 import type { FilaDashboard } from "./db";
 import type { DesgloseGuardado } from "./scoring";
 
-export type BandejaId = "top" | "subiendo" | "revisar" | "descartados";
+export type BandejaId =
+  | "todos"
+  | "top"
+  | "subiendo"
+  | "revisar"
+  | "descartados";
 
 export const BANDEJAS: {
   id: BandejaId;
   etiqueta: string;
   nota: string;
 }[] = [
+  {
+    id: "todos",
+    etiqueta: "Todos",
+    nota: "Lista completa de productos, activos y descartados.",
+  },
   {
     id: "top",
     etiqueta: "Top oportunidades",
@@ -40,19 +50,16 @@ export function filtrarBandeja(
   return filas.filter((fila) => perteneceABandeja(fila, bandeja));
 }
 
-/** Elige la primera bandeja con items para no abrir un tab vacio. */
-export function elegirBandejaInicial(filas: FilaDashboard[]): BandejaId {
-  const conteos = contarBandejas(filas);
-  if (conteos.top > 0) return "top";
-  if (conteos.subiendo > 0) return "subiendo";
-  if (conteos.revisar > 0) return "revisar";
-  return "top";
+/** Arranca en Todos si hay productos; si no, igualmente Todos. */
+export function elegirBandejaInicial(_filas: FilaDashboard[]): BandejaId {
+  return "todos";
 }
 
 export function contarBandejas(
   filas: FilaDashboard[],
 ): Record<BandejaId, number> {
   return {
+    todos: filtrarBandeja(filas, "todos").length,
     top: filtrarBandeja(filas, "top").length,
     subiendo: filtrarBandeja(filas, "subiendo").length,
     revisar: filtrarBandeja(filas, "revisar").length,
@@ -67,6 +74,8 @@ export function perteneceABandeja(
   const activo = fila.activo !== 0;
 
   switch (bandeja) {
+    case "todos":
+      return true;
     case "descartados":
       return !activo;
     case "top":

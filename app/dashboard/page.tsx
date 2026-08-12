@@ -1,7 +1,6 @@
 import Link from "next/link";
 import CountUp from "@/components/CountUp";
 import Onboarding from "@/components/Onboarding";
-import PasosSenales from "@/components/PasosSenales";
 import SignalDial from "@/components/SignalDial";
 import {
   obtenerFilasDashboard,
@@ -111,11 +110,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
-
-      <PasosSenales
-        filas={filas}
-        metaConfigurada={Boolean(process.env.META_ACCESS_TOKEN?.trim())}
-      />
 
       {cobertura !== null && cobertura < 100 && conPuntaje.length > 0 && (
         <div className="aviso-caja">
