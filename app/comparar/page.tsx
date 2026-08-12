@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import SignalDial from "@/components/SignalDial";
 import { obtenerFilasDashboard, type FilaDashboard } from "@/lib/db";
-import type { DesgloseGuardado } from "@/lib/scoring";
+import type { DesgloseGuardado, ItemDesglose } from "@/lib/scoring";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,14 @@ export default async function CompararPage({
     return mejor;
   }, null as number | null);
 
+  const desgloses = new Map(
+    productos.map((producto) => [
+      producto.id,
+      leerDesglose(producto.desglose_json),
+    ]),
+  );
+  const criterios = criteriosUnicos(productos, desgloses);
+
   return (
     <main className="contenedor">
       <Link href="/dashboard" className="volver">
@@ -53,11 +61,9 @@ export default async function CompararPage({
         </p>
       </header>
 
-      <section
-        className={`comparar-grilla cols-${productos.length}`}
-      >
+      <section className={`comparar-grilla cols-${productos.length}`}>
         {productos.map((producto) => {
-          const cobertura = leerCobertura(producto.desglose_json);
+          const cobertura = desgloses.get(producto.id)?.cobertura ?? null;
           const esMejor = producto.id === mejorId;
 
           return (
@@ -127,6 +133,82 @@ export default async function CompararPage({
         })}
       </section>
 
+      {criterios.length > 0 && (
+        <section className="panel comparar-matriz">
+          <div className="panel-cabecera">
+            <div>
+              <h2 className="panel-titulo">Desglose por criterio</h2>
+              <p className="vacio panel-nota">
+                Misma rubrica, lado a lado. El mejor valor de cada fila queda
+                resaltado.
+              </p>
+            </div>
+          </div>
+
+          <div className="matriz-scroll">
+            <table className="matriz-criterios">
+              <thead>
+                <tr>
+                  <th scope="col">Criterio</th>
+                  {productos.map((producto) => (
+                    <th key={producto.id} scope="col">
+                      {producto.nombre}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {criterios.map((criterio) => {
+                  const valores = productos.map((producto) =>
+                    itemDeCriterio(desgloses.get(producto.id), criterio),
+                  );
+                  const mejorValor = Math.max(
+                    ...valores
+                      .map((item) => item?.valor ?? -1)
+                      .filter((valor) => valor >= 0),
+                    -1,
+                  );
+
+                  return (
+                    <tr key={criterio}>
+                      <th scope="row">{criterio}</th>
+                      {productos.map((producto, indice) => {
+                        const item = valores[indice];
+                        const esMejor =
+                          item !== null &&
+                          item.valor === mejorValor &&
+                          mejorValor >= 0;
+
+                        return (
+                          <td
+                            key={producto.id}
+                            className={esMejor ? "celda-mejor" : undefined}
+                          >
+                            {item ? (
+                              <div className="celda-criterio">
+                                <SignalDial value={item.valor} size={40} />
+                                <div>
+                                  <span className="num celda-valor">
+                                    {item.valor}
+                                  </span>
+                                  <p className="vacio celda-nota">{item.nota}</p>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="vacio">—</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {ids.length > productos.length && (
         <div className="aviso-caja">
           Algunos IDs de la URL ya no existen en tu lista.
@@ -136,11 +218,39 @@ export default async function CompararPage({
   );
 }
 
-function leerCobertura(desgloseJson: string | null): number | null {
+function leerDesglose(desgloseJson: string | null): DesgloseGuardado | null {
   if (!desgloseJson) return null;
   try {
-    return (JSON.parse(desgloseJson) as DesgloseGuardado).cobertura ?? null;
+    const datos = JSON.parse(desgloseJson) as DesgloseGuardado;
+    return Array.isArray(datos.items) ? datos : null;
   } catch {
     return null;
   }
+}
+
+function criteriosUnicos(
+  productos: FilaDashboard[],
+  desgloses: Map<number, DesgloseGuardado | null>,
+): string[] {
+  const vistos = new Set<string>();
+  const orden: string[] = [];
+
+  for (const producto of productos) {
+    const items = desgloses.get(producto.id)?.items ?? [];
+    for (const item of items) {
+      if (!vistos.has(item.criterio)) {
+        vistos.add(item.criterio);
+        orden.push(item.criterio);
+      }
+    }
+  }
+
+  return orden;
+}
+
+function itemDeCriterio(
+  desglose: DesgloseGuardado | null | undefined,
+  criterio: string,
+): ItemDesglose | null {
+  return desglose?.items.find((item) => item.criterio === criterio) ?? null;
 }

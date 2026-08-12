@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CountUp from "@/components/CountUp";
+import Onboarding from "@/components/Onboarding";
 import SignalDial from "@/components/SignalDial";
 import {
   obtenerFilasDashboard,
@@ -14,8 +15,9 @@ export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
   const filas = obtenerFilasDashboard();
+  const activos = filas.filter((fila) => fila.activo !== 0);
   const historial = obtenerHistorialPuntajes(null);
-  const conPuntaje = filas.filter((fila) => fila.puntaje !== null);
+  const conPuntaje = activos.filter((fila) => fila.puntaje !== null);
   const cobertura = leerCobertura(conPuntaje[0]?.desglose_json ?? null);
 
   const promedio =
@@ -30,16 +32,18 @@ export default function DashboardPage() {
     null,
   );
 
-  const subiendo = filas.filter((fila) => fila.direccion === "subiendo").length;
-  const bajando = filas.filter((fila) => fila.direccion === "bajando").length;
+  const subiendo = activos.filter((fila) => fila.direccion === "subiendo").length;
+  const bajando = activos.filter((fila) => fila.direccion === "bajando").length;
 
   return (
     <main className="contenedor">
+      <Onboarding />
+
       <header className="encabezado">
         <h1>Dashboard</h1>
         <p>
-          Productos de dropshipping ordenados por puntaje. Clic en un producto
-          para ver el desglose.
+          Bandeja de decisiones: top oportunidades, lo que sube, lo que hay que
+          revisar y lo descartado.
         </p>
       </header>
 
@@ -47,7 +51,7 @@ export default function DashboardPage() {
         <div className="tarjeta">
           <div className="etiqueta">Productos analizados</div>
           <div className="valor">
-            <CountUp valor={filas.length} />
+            <CountUp valor={activos.length} />
           </div>
           <div className="tarjeta-nota">
             <CountUp valor={conPuntaje.length} /> con puntaje calculado
@@ -107,15 +111,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {conPuntaje.length === 0 && (
-        <div className="aviso-caja">
-          Todavia no hay puntajes. Corre <code>npm run trends</code> para
-          recolectar demanda y despues <code>npm run score</code> para
-          calcularlos.
-        </div>
-      )}
-
-      {cobertura !== null && cobertura < 100 && (
+      {cobertura !== null && cobertura < 100 && conPuntaje.length > 0 && (
         <div className="aviso-caja">
           El puntaje automatico cubre el{" "}
           <span className="num">{cobertura}%</span> del peso de tu rubrica. El
