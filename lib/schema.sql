@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS productos (
   nombre TEXT NOT NULL,
   categoria TEXT,
   activo INTEGER DEFAULT 1,
+  favorito INTEGER DEFAULT 0,
   fecha_agregado TEXT DEFAULT (datetime('now'))
 );
 

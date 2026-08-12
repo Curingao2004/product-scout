@@ -40,6 +40,7 @@ const COLUMNAS: { clave: Columna; etiqueta: string; numerica: boolean }[] = [
 
 const VACIO_BANDEJA: Record<BandejaId, string> = {
   todos: "No hay productos en la base todavia.",
+  favoritos: "Todavia no pineaste productos. Usa la estrella en una fila.",
   top: "Todavia no hay top oportunidades (puntaje ≥ 65, sin volumen bajo ni baja).",
   subiendo: "Ningun producto activo esta subiendo en Trends.",
   revisar: "Nada pendiente de revision. Buena senal.",
@@ -123,7 +124,11 @@ export default function TablaProductos({ filas }: { filas: FilaDashboard[] }) {
       return true;
     });
 
-    return [...filtradas].sort((a, b) => comparar(a, b, columna, ascendente));
+    return [...filtradas].sort((a, b) => {
+      const fav = (b.favorito !== 0 ? 1 : 0) - (a.favorito !== 0 ? 1 : 0);
+      if (fav !== 0) return fav;
+      return comparar(a, b, columna, ascendente);
+    });
   }, [
     filas,
     bandeja,
@@ -255,6 +260,46 @@ export default function TablaProductos({ filas }: { filas: FilaDashboard[] }) {
         texto: activo
           ? `“${nombre}” volvio a la bandeja activa.`
           : `“${nombre}” paso a Descartados.`,
+      });
+      refrescar();
+    } catch {
+      setToast({ tipo: "error", texto: "No se pudo contactar al servidor." });
+    } finally {
+      setMoviendoId(null);
+    }
+  }
+
+  async function cambiarFavorito(
+    id: number,
+    favorito: boolean,
+    nombre: string,
+  ) {
+    if (moviendoId !== null) return;
+
+    setMoviendoId(id);
+    setToast(null);
+
+    try {
+      const respuesta = await fetch(`/api/productos/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favorito }),
+      });
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        setToast({
+          tipo: "error",
+          texto: datos.error ?? "No se pudo actualizar el favorito.",
+        });
+        return;
+      }
+
+      setToast({
+        tipo: "ok",
+        texto: favorito
+          ? `“${nombre}” agregado a Favoritos.`
+          : `“${nombre}” sacado de Favoritos.`,
       });
       refrescar();
     } catch {
@@ -472,6 +517,30 @@ export default function TablaProductos({ filas }: { filas: FilaDashboard[] }) {
                       </td>
                       <td className="nombre-producto">
                         <span className="nombre-con-frescura">
+                          <button
+                            type="button"
+                            className={`boton-favorito ${fila.favorito !== 0 ? "activo" : ""}`}
+                            disabled={moviendoId === fila.id}
+                            aria-label={
+                              fila.favorito !== 0
+                                ? `Sacar ${fila.nombre} de favoritos`
+                                : `Agregar ${fila.nombre} a favoritos`
+                            }
+                            title={
+                              fila.favorito !== 0
+                                ? "Sacar de favoritos"
+                                : "Agregar a favoritos"
+                            }
+                            onClick={() =>
+                              cambiarFavorito(
+                                fila.id,
+                                fila.favorito === 0,
+                                fila.nombre,
+                              )
+                            }
+                          >
+                            ★
+                          </button>
                           <span
                             className={`frescura frescura-${nivelFrescura(fila.fecha_calculo)}`}
                             title={etiquetaFrescura(
